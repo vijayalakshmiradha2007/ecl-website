@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bank ECL Dashboard</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:"Segoe UI",Arial,sans-serif; background:#f3f5f8; color:#26324a; }
+  [hidden] { display:none !important; }
+  nav { display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:center; padding:16px 4%; background:#2f3e63; color:#fff; }
+  nav a { color:#fff; margin-right:18px; }
+  main { max-width:1200px; margin:auto; padding:22px 16px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; margin:18px 0; }
+  .kpi { background:#fff; border-radius:12px; padding:16px; border-left:5px solid; }
+  .kpi b { display:block; font-size:1.5rem; margin-top:4px; }
+  .box { background:#fff; border:1px solid #e0e5ee; border-radius:12px; padding:20px; margin-bottom:18px; overflow-x:auto; }
+  h2 { font-size:1.15rem; margin-bottom:12px; }
+  input, select, button { font:inherit; padding:8px 12px; border-radius:8px; border:1px solid #c9d1df; background:#fff; color:inherit; }
+  button { background:#4d6a9a; border-color:#4d6a9a; color:#fff; cursor:pointer; }
+  .tools { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .row { display:grid; grid-template-columns:110px 1fr; gap:12px; padding:8px; border-radius:8px; align-items:center; cursor:pointer; }
+  .row:hover, .row.on, tbody tr:hover { background:#eef2f9; }
+  .bar { height:12px; border-radius:6px; background:#7f9cc4; margin:2px 0; transition:width .4s; }
+  table { width:100%; border-collapse:collapse; white-space:nowrap; }
+  th, td { text-align:left; padding:9px; border-bottom:1px solid #e0e5ee; }
+  th { cursor:pointer; color:#55627c; }
+  .Healthy { color:#3d7d68; } .Watch { color:#97702a; } .Default { color:#a85462; }
+  #lock { text-align:center; padding:100px 20px; }
+  /* pastel theme */
+  body { background:#f7f4ff; color:#2c2a4a; }
+  nav { background:linear-gradient(90deg,#6c63c7,#b66fb5,#e58a8f); }
+  nav button { background:#fff; color:#4b3f8f; border-color:#fff; }
+  button { background:#7b6fd0; border-color:#7b6fd0; }
+  .kpi { border-left-width:7px; }
+  .box { border:0; border-top:7px solid; }
+  .box:nth-of-type(2) { background:#e3f2ff; border-color:#4fa3e3; }
+  .box:nth-of-type(3) { background:#e4f7ec; border-color:#45b97c; }
+  .box:nth-of-type(4) { background:#fff0e3; border-color:#f29a4a; }
+  .box table { background:#fff; border-radius:8px; }
+  th { background:#cdeedb; color:#1f5c3d; }
+  .bar { background:#5aa9e6; }
+  .row:hover, .row.on, tbody tr:hover { background:#fff7cc; }
+  .Healthy { color:#1f8a5b; } .Watch { color:#b86e00; } .Default { color:#c93a5b; }
+  body.dark { filter:invert(1) hue-rotate(180deg); }
+  #impact { background:#f0e9ff; border-color:#9b7fe6; } #mix { background:#e6f6fb; border-color:#3fb8d4; }
+  #compare { background:#ffeef2; border-color:#ee6f93; } #profile { background:#fffbe0; border-color:#e5c100; }
+  .grid3 { display:flex; flex-wrap:wrap; gap:28px; align-items:flex-start; }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; }
+  .note { margin-top:8px; font-size:.9rem; }
+</style>
+</head>
+<body>
+<div id="lock">Please <a href="index.html#login">log in</a> to see the dashboard.</div>
+<div id="dash" hidden>
+<nav><strong id="bank"></strong><div><a href="index.html">Home</a><a href="index.html#app">Forecaster</a><a href="learn.html">Learn</a><button id="dark">Dark mode</button><button id="out">Log out</button></div></nav>
+<main>
+  <div class="tools">
+    <label>Loan type <select id="type"></select></label>
+    <input id="search" placeholder="Search borrower" aria-label="Search borrower">
+    <label>Stress on default risk <input id="stress" type="range" min="1" max="3" step="0.1" value="1"> <span id="sv"></span></label>
+    <label>Scenario <select id="scen"><option>Base</option><option>Upside</option><option>Downside</option><option>Weighted (50/30/20)</option></select></label>
+    <button id="csv">Export CSV</button>
+    <label>Bank funds <input id="funds" type="number" step="500000"></label>
+    <button id="reset">Reset data</button>
+  </div>
+  <section class="kpis" id="kpis"></section>
+  <section class="box"><h2>Loans and ECL by type (click a type to filter)</h2><div id="bars"></div></section>
+  <section class="box"><h2>Borrower details (click a heading to sort, change a status to see ECL move)</h2>
+    <table><thead><tr><th>Borrower</th><th>Loan type</th><th>Loan given</th><th>Outstanding</th><th>Status</th><th>ECL</th><th>Net after ECL</th></tr></thead><tbody id="rows"></tbody></table>
+  </section>
+  <section class="box"><h2>Add a borrower</h2>
+    <form id="add" class="tools">
+      <input name="n" placeholder="Name" required>
+      <select name="t" id="newType" aria-label="Loan type"></select>
+      <input name="g" type="number" min="1" placeholder="Loan given" required>
+      <input name="o" type="number" min="0" placeholder="Outstanding" required>
+      <select name="s" aria-label="Status"><option>Healthy</option><option>Watch</option><option>Default</option></select>
+      <button>Add borrower</button>
+    </form>
+  </section>
+  <section class="box" id="impact"><h2>IAS 39 vs IFRS 9 impact</h2>
+    <label>Transition to IFRS 9 <input id="tr" type="range" min="0" max="100" value="100"> <span id="trv"></span></label>
+    <div id="impactOut"></div>
+    <h2 style="margin-top:18px">Single loan calculator</h2>
+    <div class="tools"><select id="cType"></select><input id="cOut" type="number" min="0" value="1000000" aria-label="Outstanding amount"><select id="cStat"><option>Healthy</option><option>Watch</option><option>Default</option></select></div>
+    <div id="cRes" class="note"></div>
+  </section>
+  <section class="box" id="mix"><h2>Portfolio mix, health and alerts</h2><div class="grid3"><div id="donut"></div><div id="heat"></div><div id="alerts"></div></div></section>
+  <section class="box" id="compare"><h2>Bank comparison</h2><div id="cmp"></div></section>
+  <section class="box" id="profile" hidden></section>
+  <p>Sample data for demonstration. ECL here is simplified: default probability × loss rate × outstanding, without discounting.</p>
+</main>
+</div>
+<script>
+const CUR = "₹";
+// loan type: [12-month PD, lifetime PD, loss given default]
+const RISK = { Housing:[.01,.08,.20], Education:[.03,.15,.45], Personal:[.05,.22,.65], Vehicle:[.025,.12,.40], Business:[.04,.18,.50] };
+// each loan: name, type, loan given, outstanding, status (all invented)
+const BANKS = {
+  pearl: { name:"Pearl Gulf Bank", funds:20000000, loans:[
+    ["Fatima Ali","Housing",3200000,2800000,"Watch"], ["Yusuf Hassan","Business",2500000,2100000,"Healthy"],
+    ["Mariam Saleh","Education",900000,720000,"Healthy"], ["Ahmed Noor","Personal",500000,340000,"Default"],
+    ["Layla Karim","Vehicle",900000,610000,"Healthy"] ] },
+  sahyadri: { name:"Sahyadri Trust Bank", funds:25000000, loans:[
+    ["Aarav Sharma","Housing",4500000,3900000,"Healthy"], ["Rohan Mehta","Education",1200000,950000,"Healthy"],
+    ["Vikram Rao","Personal",500000,320000,"Default"], ["Neha Iyer","Vehicle",800000,560000,"Watch"],
+    ["Priya Nair","Business",2500000,2100000,"Watch"] ] },
+  crescent: { name:"Crescent National Bank", funds:18000000, loans:[
+    ["Sara Thomas","Education",800000,700000,"Watch"], ["Imran Khan","Vehicle",900000,640000,"Healthy"],
+    ["Kabir Das","Housing",3800000,3400000,"Healthy"], ["Zoya Mirza","Personal",300000,210000,"Healthy"],
+    ["Dev Patel","Business",1800000,1500000,"Default"] ] }
+};
+const key = sessionStorage.getItem("bank"), bank = BANKS[key];
+let loans = bank ? JSON.parse(JSON.stringify(bank.loans)) : [];
+try { loans = JSON.parse(localStorage.getItem("loans-" + key)) || loans; } catch (e) {}
+const save = () => { try { localStorage.setItem("loans-" + key, JSON.stringify(loans)); } catch (e) {} };
+let sortBy = null, dir = 1;
+const $ = id => document.getElementById(id);
+const money = v => CUR + Math.round(v).toLocaleString("en-IN");
+const safe = t => t.replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";");
+const sum = (a, f) => a.reduce((t, x) => t + f(x), 0);
+
+const MULT = { Base:1, Upside:.7, Downside:1.6, "Weighted (50/30/20)":1.03 };
+const ias = l => l[4] === "Default" ? RISK[l[1]][2] * l[3] : 0;
+let lastList = [];
+function ecl(l, m = MULT[$("scen").value]) {
+  const [p12, life, lgd] = RISK[l[1]];
+  const pd = l[4] === "Default" ? 1 : Math.min(1, (l[4] === "Watch" ? life : p12) * $("stress").value * m);
+  return pd * lgd * l[3];
+}
+
+function draw() {
+  const type = $("type").value, q = $("search").value.toLowerCase();
+  const list = loans.filter(l => (type === "All" || l[1] === type) && l[0].toLowerCase().includes(q));
+  if (sortBy !== null) list.sort((x, y) => {
+    const v = l => sortBy < 5 ? l[sortBy] : sortBy === 5 ? ecl(l) : l[3] - ecl(l);
+    return (v(x) > v(y) ? 1 : v(x) < v(y) ? -1 : 0) * dir;
+  });
+  const given = sum(list, l => l[2]), out = sum(list, l => l[3]), loss = sum(list, ecl);
+  const bad = sum(list.filter(l => l[4] === "Default"), l => l[3]);
+  // whole-bank figure: ignores the filters
+  const left = $("funds").value - sum(loans, l => l[3]) - sum(loans, ecl);
+  const pct = v => out ? (v / out * 100).toFixed(2) + "%" : "0%";
+
+  $("sv").textContent = (+$("stress").value).toFixed(1) + "×";
+  $("kpis").innerHTML = [
+    ["Loans given", money(given), "#3b92dc;background:#d6ecff"], ["Outstanding", money(out), "#24aaa0;background:#d9f5f3"],
+    ["Total ECL", money(loss), "#e4597c;background:#ffdde6"], ["Net loans after ECL", money(out - loss), "#d9a400;background:#fff3bf"],
+    ["Funds left after lending and ECL", money(left), "#4fae45;background:#dcf5d3"], ["ECL coverage", pct(loss), "#f08a35;background:#ffe3cc"],
+    ["Defaulted loan ratio", pct(bad), "#8c6ad9;background:#eadfff"], ["Borrowers", list.length, "#d760b0;background:#ffd9f2"]
+  ].map(([n, v, c]) => `<div class="kpi" style="border-color:${c}">${n}<b>${v}</b></div>`).join("");
+
+  const groups = Object.keys(RISK).map(t => [t, list.filter(l => l[1] === t)]).filter(g => g[1].length);
+  const max = Math.max(1, ...groups.map(g => sum(g[1], l => l[3])));
+  $("bars").innerHTML = groups.map(([t, g]) => {
+    const o = sum(g, l => l[3]), e = sum(g, ecl);
+    return `<div class="row ${type === t ? "on" : ""}" data-t="${t}"><span>${t}</span><div>
+      <div class="bar" style="width:${o / max * 100}%"></div>
+      <div class="bar" style="width:${e / max * 100}%;background:#f2809b"></div>
+      <small>Outstanding ${money(o)}, ECL ${money(e)}, remaining ${money(o - e)}</small></div></div>`;
+  }).join("") || "No matching loans.";
+
+  $("rows").innerHTML = list.map(l => `<tr data-i="${loans.indexOf(l)}"><td>${safe(l[0])}</td><td>${l[1]}</td><td>${money(l[2])}</td><td>${money(l[3])}</td><td><select class="${l[4]}" data-i="${loans.indexOf(l)}">${["Healthy","Watch","Default"].map(v => `<option ${v === l[4] ? "selected" : ""}>${v}</option>`).join("")}</select></td><td>${money(ecl(l))}</td><td>${money(l[3] - ecl(l))}</td></tr>`).join("");
+  lastList = list;
+  draw2(list, out, loss);
+}
+
+function draw2(list, out, loss) {
+  const iasTotal = sum(list, ias), t = $("tr").value / 100, mid = iasTotal + t * (loss - iasTotal);
+  const mx = Math.max(1, loss, iasTotal);
+  $("trv").textContent = $("tr").value + "%";
+  $("impactOut").innerHTML = `<p>IAS 39 provision <b>${money(iasTotal)}</b>, IFRS 9 ECL <b>${money(loss)}</b>, extra provision <b>${money(loss - iasTotal)}</b></p>
+    <div class="bar" style="background:#9b7fe6;width:${iasTotal / mx * 100}%"></div>
+    <div class="bar" style="background:#ee6f93;width:${loss / mx * 100}%"></div>
+    <div class="bar" style="background:#e5c100;width:${mid / mx * 100}%"></div>
+    <p class="note">Bars: IAS 39, IFRS 9, and the provision at ${$("tr").value}% transition. Under this simplified IAS 39 view only defaulted loans carry a provision. A downturn raises ECL, so banks set aside more when they can least afford it (procyclicality). This scenario moves total ECL by ${money(loss - sum(list, l => ecl(l, 1)))} against Base.</p>`;
+
+  const L = ["Housing","Education","Personal","Vehicle","Business"].filter(x => RISK[x]);
+  const c = [$("cType").value || "Housing", +$("cOut").value || 0, 0, +$("cOut").value || 0, $("cStat").value];
+  $("cRes").innerHTML = `${c[0]} loan of ${money(c[3])}, ${c[4]}: IAS 39 provision <b>${money(ias(c))}</b>, IFRS 9 ECL <b>${money(ecl(c))}</b>.`;
+
+  const pal = ["#5aa9e6","#45b97c","#f29a4a","#b66fb5","#f2809b"];
+  const groups = L.map(x => [x, list.filter(l => l[1] === x)]).filter(g => g[1].length);
+  let acc = 0;
+  const stops = groups.map(([x, g], i) => { const p = sum(g, l => l[3]) / (out || 1) * 100; const s = `${pal[i]} ${acc}% ${acc + p}%`; acc += p; return s; }).join(",");
+  $("donut").innerHTML = out ? `<div style="width:130px;height:130px;border-radius:50%;background:conic-gradient(${stops})"></div><div class="legend">${groups.map(([x], i) => `<div><i style="background:${pal[i]}"></i>${x}</div>`).join("")}</div>` : "";
+  $("heat").innerHTML = `<table><tr><th>Type</th><th>Healthy</th><th>Watch</th><th>Default</th></tr>${groups.map(([x, g]) => `<tr><td>${x}</td>${["Healthy","Watch","Default"].map(s => { const n = g.filter(l => l[4] === s).length; return `<td style="background:rgba(238,111,147,${n * .22})">${n}</td>`; }).join("")}</tr>`).join("")}</table>`;
+  $("alerts").innerHTML = "<b>Riskiest borrowers</b>" + [...list].sort((a, b) => ecl(b) - ecl(a)).slice(0, 3).map(l => `<div>${safe(l[0])}: ECL ${money(ecl(l))}</div>`).join("");
+
+  const rows = Object.keys(BANKS).map(k => { const b = BANKS[k].loans, o = sum(b, l => l[3]); return [BANKS[k].name, o, sum(b, ecl), sum(b, ecl) / o * 100, sum(b.filter(l => l[4] === "Default"), l => l[3]) / o * 100, k]; }).sort((a, b) => b[3] - a[3]);
+  $("cmp").innerHTML = `<table><tr><th>Rank</th><th>Bank</th><th>Outstanding</th><th>ECL</th><th>Coverage</th><th>Defaulted ratio</th></tr>${rows.map((r, i) => `<tr ${r[5] === key ? 'style="font-weight:700"' : ""}><td>${i + 1}</td><td>${r[0]}</td><td>${money(r[1])}</td><td>${money(r[2])}</td><td>${r[3].toFixed(2)}%</td><td>${r[4].toFixed(2)}%</td></tr>`).join("")}</table><p class="note">Ranked by ECL coverage, highest first, using each bank's starting sample data.</p>`;
+}
+
+function profile(i) {
+  const l = loans[i], p = $("profile");
+  p.hidden = false;
+  p.innerHTML = `<h2>${safe(l[0])}, ${l[1]} loan</h2><label>Months of missed payments <input id="miss" type="range" min="0" max="6" value="0"> <span id="mv">0</span></label><div id="pr"></div>`;
+  const go = () => {
+    const m = +$("miss").value, s = m >= 3 ? "Default" : m >= 1 ? "Watch" : "Healthy", c = [l[0], l[1], l[2], l[3], s];
+    $("mv").textContent = m;
+    $("pr").innerHTML = `Outstanding ${money(l[3])}. After ${m} missed months the status would be <b class="${s}">${s}</b>: IFRS 9 ECL <b>${money(ecl(c))}</b>, IAS 39 provision <b>${money(ias(c))}</b>.`;
+  };
+  $("miss").addEventListener("input", go);
+  go();
+}
+
+const options = Object.keys(RISK).map(t => `<option>${t}</option>`).join("");
+$("type").innerHTML = "<option>All</option>" + options;
+$("newType").innerHTML = options;
+$("cType").innerHTML = options;
+["type","search","stress","funds","scen","tr","cType","cOut","cStat"].forEach(id => $(id).addEventListener("input", draw));
+$("add").addEventListener("submit", e => {
+  e.preventDefault();
+  const f = e.target.elements;
+  loans.push([f.n.value, f.t.value, +f.g.value, +f.o.value, f.s.value]);
+  e.target.reset();
+  save();
+  draw();
+});
+$("bars").addEventListener("click", e => {
+  const row = e.target.closest(".row");
+  if (!row) return;
+  $("type").value = $("type").value === row.dataset.t ? "All" : row.dataset.t;
+  draw();
+});
+$("rows").addEventListener("change", e => { loans[e.target.dataset.i][4] = e.target.value; save(); draw(); });
+document.querySelectorAll("th").forEach((th, i) => th.addEventListener("click", () => {
+  dir = sortBy === i ? -dir : 1;
+  sortBy = i;
+  draw();
+}));
+$("rows").addEventListener("click", e => { const r = e.target.closest("tr"); if (r && e.target.tagName !== "SELECT") profile(+r.dataset.i); });
+$("csv").addEventListener("click", () => {
+  const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+  const text = ["Borrower,Loan type,Loan given,Outstanding,Status,ECL"].concat(lastList.map(l => [q(l[0]), l[1], l[2], l[3], l[4], Math.round(ecl(l))].join(","))).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+  a.download = "borrowers.csv";
+  a.click();
+});
+$("dark").addEventListener("click", () => document.body.classList.toggle("dark"));
+$("reset").addEventListener("click", () => { loans = JSON.parse(JSON.stringify(bank.loans)); save(); draw(); });
+$("out").addEventListener("click", () => { sessionStorage.clear(); location.href = "index.html#login"; });
+if (sessionStorage.getItem("ecl") === "yes" && bank) {
+  $("bank").textContent = bank.name;
+  $("funds").value = bank.funds;
+  $("lock").hidden = true;
+  $("dash").hidden = false;
+  draw();
+}
+</script>
+</body>
+</html>

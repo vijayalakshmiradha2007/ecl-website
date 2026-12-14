@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learn: IAS 39 vs IFRS 9</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:"Segoe UI",Arial,sans-serif; background:#f7f4ff; color:#2c2a4a; line-height:1.6; }
+  body.dark { filter:invert(1) hue-rotate(180deg); }
+  nav { display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:center; padding:16px 4%; background:linear-gradient(90deg,#6c63c7,#b66fb5,#e58a8f); color:#fff; }
+  nav a { color:#fff; margin-right:18px; }
+  button { font:inherit; padding:8px 14px; border:0; border-radius:8px; background:#7b6fd0; color:#fff; cursor:pointer; }
+  nav button { background:#fff; color:#4b3f8f; }
+  main { max-width:900px; margin:auto; padding:20px 16px; }
+  section { border-radius:14px; border-top:7px solid; padding:22px; margin-bottom:18px; }
+  h2 { margin-bottom:12px; }
+  #time { background:#e3f2ff; border-color:#4fa3e3; } #gloss { background:#e4f7ec; border-color:#45b97c; }
+  #cycle { background:#fff0e3; border-color:#f29a4a; } #quiz { background:#f0e9ff; border-color:#9b7fe6; } #about { background:#ffeef2; border-color:#ee6f93; }
+  .ev { padding:6px 0 6px 16px; border-left:4px solid #4fa3e3; margin-left:6px; }
+  details { background:#fff; border-radius:8px; padding:10px 14px; margin-bottom:8px; }
+  summary { font-weight:600; cursor:pointer; }
+  .q { background:#fff; border-radius:8px; padding:12px; margin-bottom:10px; }
+  .q label { display:block; cursor:pointer; }
+  #result { margin-top:12px; font-weight:700; }
+</style>
+</head>
+<body>
+<nav><strong>Learn: IAS 39 vs IFRS 9</strong><div><a href="index.html">Home</a><a href="dashboard.html">Dashboard</a><button id="dark">Dark mode</button></div></nav>
+<main>
+  <section id="time"><h2>How we got here</h2>
+    <div class="ev"><b>2007 to 2008:</b> The financial crisis shows that IAS 39 recognised credit losses too little and too late.</div>
+    <div class="ev"><b>2009:</b> The IASB begins replacing IAS 39 for financial instruments.</div>
+    <div class="ev"><b>2014:</b> The final version of IFRS 9 is published, including the expected credit loss model.</div>
+    <div class="ev"><b>1 January 2018:</b> IFRS 9 becomes mandatory and replaces IAS 39 for most companies.</div>
+  </section>
+
+  <section id="gloss"><h2>Glossary</h2>
+    <details><summary>ECL (expected credit loss)</summary>The probability-weighted estimate of credit losses, looking at past events, current conditions and forecasts.</details>
+    <details><summary>PD (probability of default)</summary>How likely a borrower is to fail to repay over a given period.</details>
+    <details><summary>LGD (loss given default)</summary>The share of the exposure the bank expects to lose if the borrower defaults, after recoveries.</details>
+    <details><summary>EAD (exposure at default)</summary>The amount the borrower is expected to owe at the time of default.</details>
+    <details><summary>Incurred loss</summary>The IAS 39 idea that a loss is recognised only after evidence that it has happened.</details>
+    <details><summary>Default</summary>When a borrower stops meeting the loan terms. IFRS 9 presumes this by 90 days past due unless there is evidence otherwise.</details>
+  </section>
+
+  <section id="cycle"><h2>Procyclicality</h2>
+    <p>IFRS 9 uses forecasts, so when the economy worsens, expected losses and provisions rise quickly. That cuts bank profits and capital just when lending is most needed, which can deepen a downturn. Try the Downside scenario on the dashboard to see ECL rise.</p>
+  </section>
+
+  <section id="quiz"><h2>Quick quiz</h2><div id="qs"></div><button id="check">Check answers</button><p id="result" role="status"></p></section>
+
+  <section id="about"><h2>About this project</h2>
+    <p>This project compares the IAS 39 incurred loss model with the IFRS 9 expected credit loss model and forecasts ECL for a bank loan portfolio. Add your name, course and objectives here. The bank data on the dashboard is sample data for demonstration.</p>
+  </section>
+</main>
+<script>
+  const QUIZ = [
+    ["When does IAS 39 recognise a credit loss?", ["After evidence that a loss has occurred", "From the day a loan is made", "Only when the loan is sold"], 0],
+    ["Which standard is forward-looking?", ["IAS 39", "IFRS 9", "Neither"], 1],
+    ["What does LGD stand for?", ["Loan growth data", "Loss given default", "Lender guarantee deposit"], 1],
+    ["Which is NOT part of the ECL calculation?", ["Probability of default", "Exposure at default", "Interest rate margin"], 2],
+    ["In a downturn, IFRS 9 provisions tend to:", ["Fall", "Stay the same", "Rise"], 2]
+  ];
+  document.getElementById("qs").innerHTML = QUIZ.map((q, i) => `<div class="q"><p>${i + 1}. ${q[0]}</p>${q[1].map((o, j) => `<label><input type="radio" name="q${i}" value="${j}"> ${o}</label>`).join("")}</div>`).join("");
+  document.getElementById("check").addEventListener("click", () => {
+    const score = QUIZ.filter((q, i) => { const a = document.querySelector(`input[name=q${i}]:checked`); return a && +a.value === q[2]; }).length;
+    document.getElementById("result").textContent = `You scored ${score} out of ${QUIZ.length}.`;
+  });
+  document.getElementById("dark").addEventListener("click", () => document.body.classList.toggle("dark"));
+</script>
+</body>
+</html>

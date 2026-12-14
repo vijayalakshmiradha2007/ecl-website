@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECL Predictive Forecaster | IAS 39 vs IFRS 9</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root { --night:#1b0a45; --violet:#6a1bff; --pink:#ff2e88; --orange:#ff9f1c; --cyan:#00e5d0; --yellow:#ffe14d; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { scroll-behavior:smooth; }
+  body { font-family:Outfit,Arial,sans-serif; background:var(--night); color:#fff; line-height:1.55; }
+  [hidden] { display:none !important; }
+  h1 { font-size:clamp(2.5rem,6vw,4.4rem); line-height:1.05; font-weight:800; }
+  h2 { font-size:clamp(1.9rem,4vw,2.6rem); font-weight:800; text-align:center; }
+
+  nav { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; padding:18px 6%; background:rgba(0,0,0,.25); }
+  nav a { color:#fff; text-decoration:none; margin-right:20px; font-weight:600; }
+  nav a:hover { color:var(--yellow); }
+
+  .hero { background:linear-gradient(125deg,var(--violet),var(--pink) 55%,var(--orange)); padding:90px 24px 110px; text-align:center; clip-path:polygon(0 0,100% 0,100% 90%,0 100%); }
+  .hero p { max-width:620px; margin:22px auto 32px; font-size:1.2rem; }
+  .btn { display:inline-block; background:var(--yellow); color:var(--night); border:0; border-radius:50px; padding:14px 32px; font:800 1.05rem Outfit,Arial,sans-serif; text-decoration:none; cursor:pointer; box-shadow:0 6px 0 #c79a00; }
+  .btn:active { transform:translateY(4px); box-shadow:0 2px 0 #c79a00; }
+  a:focus-visible, button:focus-visible, input:focus-visible { outline:3px solid var(--cyan); outline-offset:3px; }
+
+  .race { max-width:960px; margin:auto; padding:60px 24px 80px; text-align:center; }
+  .race > p { margin:10px 0 28px; color:#d9ccff; }
+  #time { width:100%; accent-color:var(--yellow); height:34px; cursor:pointer; }
+  .ticks { display:flex; justify-content:space-between; font-weight:600; font-size:.95rem; }
+  #moment { margin:26px 0; font-size:1.5rem; font-weight:800; color:var(--yellow); }
+  .duel { display:grid; grid-template-columns:1fr auto 1fr; gap:20px; align-items:center; }
+  .side { border-radius:30px; padding:28px 20px; }
+  .ias { background:linear-gradient(160deg,#ff2e63,#ff9f1c); }
+  .ifrs { background:linear-gradient(160deg,#00b8a9,#2563ff); }
+  .side h3 { font-size:2rem; }
+  .tank { position:relative; width:130px; height:220px; margin:18px auto; border:5px solid #fff; border-radius:20px 20px 60px 60px; overflow:hidden; background:rgba(0,0,0,.25); }
+  .fill { position:absolute; bottom:0; width:100%; height:0; transition:height .6s; }
+  .ias .fill { background:var(--yellow); }
+  .ifrs .fill { background:var(--cyan); }
+  .num { position:absolute; inset:0; display:grid; place-items:center; font-size:2rem; font-weight:800; text-shadow:0 2px 6px #000; }
+  .say { min-height:3.2em; font-weight:600; }
+  .tags span { display:inline-block; background:rgba(255,255,255,.22); border-radius:30px; padding:5px 14px; margin:4px; font-size:.9rem; }
+  .vs { width:70px; height:70px; border-radius:50%; background:var(--yellow); color:var(--night); display:grid; place-items:center; font-weight:800; font-size:1.5rem; }
+  .note { margin-top:18px; font-size:.9rem; color:#d9ccff; }
+
+  .login { min-height:85vh; display:grid; place-items:center; padding:24px; background:linear-gradient(135deg,var(--violet),var(--pink),var(--orange)); }
+  .login form { width:100%; max-width:390px; background:var(--night); border-radius:28px; padding:36px; box-shadow:0 20px 50px rgba(0,0,0,.35); }
+  label { display:block; font-weight:600; margin:18px 0 6px; color:var(--cyan); }
+  input:not([type=range]) { width:100%; padding:13px 16px; border:2px solid var(--violet); border-radius:14px; font-size:1rem; }
+  .login .btn { width:100%; margin-top:28px; }
+  #msg { margin-top:18px; min-height:1.6em; text-align:center; }
+
+  footer { text-align:center; padding:24px; background:#10052d; }
+  @media (max-width:700px) { .duel { grid-template-columns:1fr; } .vs { margin:auto; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <strong>ECL Predictive Forecaster</strong>
+  <div>
+    <a href="#home">Home</a>
+    <a href="#compare">IAS 39 vs IFRS 9</a>
+    <a href="#login">Log in</a>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="learn.html">Learn</a>
+    <a href="bank.html">Bank</a>
+  </div>
+</nav>
+
+<main id="homePage">
+  <header class="hero" id="home">
+    <h1>Don't wait for the loss.<br>Forecast it.</h1>
+    <p>IAS 39 reacted after trouble showed up. IFRS 9 looks ahead and sets money aside early. See it happen, then run your own forecast.</p>
+    <a class="btn" href="#login">Start forecasting</a>
+  </header>
+
+  <section class="race" id="compare">
+    <h2>The provision race</h2>
+    <p>Drag the slider through the life of a loan and watch who sets money aside first.</p>
+    <input type="range" id="time" min="0" max="2" value="0" aria-label="Point in the life of the loan">
+    <div class="ticks"><span>Loan issued</span><span>Risk rises</span><span>Default</span></div>
+    <div id="moment" aria-live="polite"></div>
+
+    <div class="duel">
+      <div class="side ias">
+        <h3>IAS 39</h3>
+        <div class="tank"><div class="fill" id="f1"></div><div class="num" id="n1"></div></div>
+        <p class="say" id="s1"></p>
+        <div class="tags"><span>Incurred loss</span><span>Looks backward</span><span>"Too little, too late"</span></div>
+      </div>
+      <div class="vs">VS</div>
+      <div class="side ifrs">
+        <h3>IFRS 9</h3>
+        <div class="tank"><div class="fill" id="f2"></div><div class="num" id="n2"></div></div>
+        <p class="say" id="s2"></p>
+        <div class="tags"><span>Expected loss</span><span>Looks forward</span><span>Needs forecasts and judgement</span></div>
+      </div>
+    </div>
+    <p class="note">Illustrative provisions on a loan of 100, not real data.</p>
+  </section>
+</main>
+
+<main id="loginPage" class="login" hidden>
+  <form id="loginForm">
+    <h2>Welcome back</h2>
+    <label for="user">Username</label>
+    <input id="user" autocomplete="username" required>
+    <label for="pass">Password</label>
+    <input id="pass" type="password" autocomplete="current-password" required>
+    <button class="btn" type="submit">Log in</button>
+    <p id="msg" role="alert"></p>
+  </form>
+</main>
+
+<!-- FORECASTER (shown after login) -->
+<main id="appPage" hidden>
+  <iframe id="forecaster" title="ECL forecaster" style="display:block;width:100%;height:85vh;border:0;background:#fff"></iframe>
+</main>
+
+<footer>ECL Predictive Forecaster: IAS 39 vs IFRS 9 project</footer>
+
+<script>
+  const APP_URL = "https://ecl-predictive-forecaster-ip9qu3expbdl4pv4fbfbv5.streamlit.app/";
+  // demo logins only: username: [password, bank]
+  const USERS = {
+    pearl:    ["Pearl@123",    "pearl"],
+    sahyadri: ["Sahyadri@123", "sahyadri"],
+    crescent: ["Crescent@123", "crescent"]
+  };
+  const $ = id => document.getElementById(id);
+
+  // moment, IAS 39 amount, IFRS 9 amount, IAS 39 text, IFRS 9 text
+  const steps = [
+    ["The loan is healthy", 0, 2, "Nothing set aside. No loss has happened yet.", "Already sets aside expected losses for the next 12 months."],
+    ["Warning signs appear", 0, 15, "Still waiting for objective evidence.", "Credit risk has risen significantly, so it covers lifetime losses."],
+    ["The borrower defaults", 45, 45, "Books the whole loss in one sudden hit.", "Most of the way prepared through earlier build-up."]
+  ];
+
+  function update() {
+    const [title, a, b, sa, sb] = steps[$("time").value];
+    $("moment").textContent = title;
+    $("f1").style.height = a * 2 + "%";
+    $("f2").style.height = b * 2 + "%";
+    $("n1").textContent = a;
+    $("n2").textContent = b;
+    $("s1").textContent = sa;
+    $("s2").textContent = sb;
+  }
+  $("time").addEventListener("input", update);
+  update();
+
+  let loggedIn = sessionStorage.getItem("ecl") === "yes";
+
+  function showPage() {
+    const isApp = location.hash === "#app";
+    if (isApp && !loggedIn) { location.hash = "#login"; return; }
+    if (isApp && !$("forecaster").src) $("forecaster").src = APP_URL + "?embed=true";
+    $("appPage").hidden = !isApp;
+    const isLogin = location.hash === "#login";
+    $("homePage").hidden = isLogin || isApp;
+    $("loginPage").hidden = !isLogin;
+    const target = !isApp && location.hash && document.querySelector(location.hash);
+    if (isLogin) window.scrollTo(0, 0);
+    else if (target) target.scrollIntoView();
+  }
+  window.addEventListener("hashchange", showPage);
+  showPage();
+
+  $("loginForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const account = USERS[$("user").value];
+    const ok = !!account && $("pass").value === account[0];
+    $("msg").style.color = ok ? "#00e5d0" : "#ff7aa8";
+    $("msg").textContent = ok ? "Logged in. Opening the forecaster…" : "Wrong username or password. Try again.";
+    if (ok) {
+      loggedIn = true;
+      sessionStorage.setItem("ecl", "yes");
+      sessionStorage.setItem("bank", account[1]);
+      $("forecaster").src = APP_URL + "?embed=true";
+      location.hash = "#app";
+    }
+  });
+</script>
+</body>
+</html>

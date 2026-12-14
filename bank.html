@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pearl Gulf Bank</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { scroll-behavior:smooth; }
+  body { font-family:"Segoe UI",Arial,sans-serif; background:#f7f4ff; color:#2c2a4a; line-height:1.6; }
+  nav { position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; padding:14px 5%; background:linear-gradient(90deg,#6c63c7,#b66fb5,#e58a8f); color:#fff; }
+  nav a { color:#fff; margin-left:16px; text-decoration:none; font-weight:600; }
+  .hero { text-align:center; padding:70px 20px; background:linear-gradient(135deg,#e3f2ff,#f0e9ff,#ffeef2); }
+  .hero h1 { font-size:clamp(2rem,5vw,3.2rem); }
+  .hero p { margin:12px 0 22px; }
+  .btn, button { font:inherit; font-weight:600; background:#7b6fd0; color:#fff; border:0; border-radius:10px; padding:10px 20px; cursor:pointer; text-decoration:none; display:inline-block; }
+  section { max-width:1100px; margin:auto; padding:40px 18px; }
+  h2 { margin-bottom:16px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; }
+  .card { border-radius:14px; padding:18px; border-top:6px solid; }
+  .c1 { background:#e3f2ff; border-color:#4fa3e3; } .c2 { background:#e4f7ec; border-color:#45b97c; }
+  .c3 { background:#fff0e3; border-color:#f29a4a; } .c4 { background:#ffeef2; border-color:#ee6f93; }
+  .studio { display:grid; grid-template-columns:1fr 1fr; gap:20px; background:#fff; border-radius:16px; padding:22px; border-top:7px solid #9b7fe6; }
+  label { display:block; margin:10px 0 4px; font-weight:600; }
+  input, select, textarea { width:100%; font:inherit; padding:8px 10px; border:1px solid #c9d1df; border-radius:8px; }
+  input[type=range] { padding:0; }
+  .out { background:#f0e9ff; border-radius:12px; padding:16px; }
+  .out b { font-size:1.3rem; }
+  .meter { height:14px; border-radius:7px; background:linear-gradient(90deg,#45b97c,#f2c94c,#ee6f93); position:relative; margin:10px 0 18px; }
+  .meter i { position:absolute; top:-5px; width:6px; height:24px; background:#2c2a4a; border-radius:3px; transition:left .4s; }
+  #verdict { font-weight:700; font-size:1.2rem; }
+  .Approve { color:#1f8a5b; } .Review { color:#b86e00; } .Decline { color:#c93a5b; }
+  .rates { display:flex; flex-wrap:wrap; gap:12px; }
+  .rate { flex:1 1 160px; background:#fff; border-radius:12px; padding:14px; text-align:center; border-bottom:5px solid #b66fb5; }
+  .rate b { display:block; font-size:1.6rem; color:#6c63c7; }
+  details { background:#fff; border-radius:10px; padding:12px 16px; margin-bottom:8px; }
+  summary { font-weight:600; cursor:pointer; }
+  #branchOut p { background:#e4f7ec; border-radius:10px; padding:10px 14px; margin-top:8px; }
+  footer { background:#2c2a4a; color:#ddd; text-align:center; padding:24px; }
+  .note { font-size:.85rem; color:#5b5878; margin-top:8px; }
+  @media (max-width:760px) { .studio { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<nav><strong>Pearl Gulf Bank</strong><div><a href="#services">Services</a><a href="#studio">Loan Studio</a><a href="#rates">Rates</a><a href="#branches">Branches</a><a href="#help">Help</a><a href="index.html">Project</a></div></nav>
+
+<header class="hero">
+  <h1>Banking that shows its working</h1>
+  <p>Plan a loan, see your repayments and find out how risky the bank sees it.</p>
+  <a class="btn" href="#studio">Try the Loan Studio</a>
+</header>
+
+<section id="services"><h2>Our services</h2>
+  <div class="cards">
+    <div class="card c1"><h3>Savings and current</h3><p>Zero-balance accounts with a debit card and mobile banking.</p></div>
+    <div class="card c2"><h3>Loans</h3><p>Home, education, vehicle and personal loans.</p></div>
+    <div class="card c3"><h3>Cards</h3><p>Debit, credit and prepaid cards with spend controls.</p></div>
+    <div class="card c4"><h3>Deposits</h3><p>Fixed and recurring deposits for steady growth.</p></div>
+  </div>
+</section>
+
+<section id="studio"><h2>Loan Studio: EMI and risk meter</h2>
+  <div class="studio">
+    <div>
+      <label for="type">Loan type</label>
+      <select id="type"><option>Home</option><option>Education</option><option>Vehicle</option><option>Personal</option></select>
+      <label for="amt">Loan amount: <span id="amtV"></span></label>
+      <input id="amt" type="range" min="100000" max="10000000" step="50000" value="2000000">
+      <label for="yrs">Tenure: <span id="yrsV"></span> years</label>
+      <input id="yrs" type="range" min="1" max="25" value="10">
+      <label for="inc">Monthly income</label>
+      <input id="inc" type="number" min="1" value="80000">
+      <label for="ex">Existing monthly EMIs</label>
+      <input id="ex" type="number" min="0" value="5000">
+      <label for="cs">Credit score: <span id="csV"></span></label>
+      <input id="cs" type="range" min="300" max="900" value="740">
+    </div>
+    <div class="out" aria-live="polite">
+      <p>Monthly EMI <b id="emi"></b></p>
+      <p>Total interest <b id="int"></b></p>
+      <p>EMI burden on income <b id="dti"></b></p>
+      <p style="margin-top:12px">Estimated default risk <b id="pd"></b></p>
+      <div class="meter"><i id="mk"></i></div>
+      <p id="verdict"></p>
+      <p id="ecl"></p>
+      <p class="note">Sample rates and a simplified model, for demonstration only. IFRS 9 sets aside expected loss from day one; IAS 39 would set aside nothing until a loss is evident.</p>
+    </div>
+  </div>
+</section>
+
+<section id="rates"><h2>Current sample rates</h2>
+  <div class="rates" id="rateList"></div>
+</section>
+
+<section id="branches"><h2>Find a branch</h2>
+  <label for="city">City</label>
+  <select id="city"><option value="">Choose a city</option><option>Manama</option><option>Chennai</option><option>Mumbai</option></select>
+  <div id="branchOut"></div>
+</section>
+
+<section id="help"><h2>Help and security</h2>
+  <details><summary>How do I open an account?</summary>Visit any branch with a photo ID and proof of address, or start online and finish with a short video call.</details>
+  <details><summary>How is my loan risk assessed?</summary>We look at your credit score and how much of your income goes to loan repayments, then estimate the chance of default.</details>
+  <details><summary>Will the bank ever ask for my PIN or OTP?</summary>No. Never share your PIN, password or OTP with anyone, including people claiming to be from the bank.</details>
+  <details><summary>What should I do if my card is lost?</summary>Block it at once in the app or call the helpline, then request a replacement.</details>
+  <h2 style="margin-top:28px">Contact us</h2>
+  <form id="contact">
+    <label for="nm">Name</label><input id="nm" required>
+    <label for="em">Email</label><input id="em" type="email" required>
+    <label for="ms">Message</label><textarea id="ms" rows="3" required></textarea>
+    <button style="margin-top:14px">Send message</button>
+    <p id="sent" role="status" class="note"></p>
+  </form>
+</section>
+
+<footer>Pearl Gulf Bank is a fictional bank created for a university project. Sample data only.</footer>
+
+<script>
+  const CUR = "₹";
+  const TYPES = { Home:[8.5,.20], Education:[9.5,.45], Vehicle:[9,.40], Personal:[12.5,.65] }; // rate %, loss given default
+  const $ = id => document.getElementById(id);
+  const money = v => CUR + Math.round(v).toLocaleString("en-IN");
+
+  function studio() {
+    const [rate, lgd] = TYPES[$("type").value], P = +$("amt").value, n = +$("yrs").value * 12, r = rate / 1200;
+    const inc = Math.max(1, +$("inc").value), score = +$("cs").value;
+    const emi = P * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
+    const dti = (emi + (+$("ex").value || 0)) / inc;
+    let pd = 0.01 + Math.max(0, 750 - score) / 450 * 0.25;
+    pd *= dti > 0.5 ? 1.8 : dti > 0.4 ? 1.4 : 1;
+    pd = Math.min(0.95, pd);
+    const verdict = dti > 0.6 || pd > 0.2 ? "Decline" : dti > 0.45 || pd > 0.08 ? "Review" : "Approve";
+    $("amtV").textContent = money(P);
+    $("yrsV").textContent = $("yrs").value;
+    $("csV").textContent = score;
+    $("emi").textContent = money(emi);
+    $("int").textContent = money(emi * n - P);
+    $("dti").textContent = (dti * 100).toFixed(0) + "%";
+    $("pd").textContent = (pd * 100).toFixed(1) + "%";
+    $("mk").style.left = Math.min(98, pd / 0.3 * 100) + "%";
+    $("verdict").className = verdict;
+    $("verdict").textContent = verdict === "Approve" ? "Likely to be approved" : verdict === "Review" ? "Needs manual review" : "Unlikely to be approved";
+    $("ecl").innerHTML = `Under IFRS 9 the bank would set aside about <b>${money(pd * lgd * P)}</b> on day one. Under IAS 39 it would set aside <b>${CUR}0</b>.`;
+  }
+  ["type","amt","yrs","inc","ex","cs"].forEach(id => $(id).addEventListener("input", studio));
+  studio();
+
+  $("rateList").innerHTML = Object.entries(TYPES).map(([t, v]) => `<div class="rate">${t} loan<b>${v[0]}%</b>per year</div>`).join("") +
+    '<div class="rate">Fixed deposit<b>6.5%</b>per year</div><div class="rate">Savings<b>3.0%</b>per year</div>';
+
+  const BRANCHES = {
+    Manama: ["Main Branch, City Centre: 8am to 3pm", "Seef Branch, Seef District: 9am to 4pm"],
+    Chennai: ["Anna Nagar Branch: 10am to 4pm", "T Nagar Branch: 10am to 4pm"],
+    Mumbai: ["Fort Branch: 10am to 4pm", "Andheri Branch: 10am to 4pm"]
+  };
+  $("city").addEventListener("change", e => {
+    $("branchOut").innerHTML = (BRANCHES[e.target.value] || []).map(b => `<p>${b}</p>`).join("");
+  });
+  $("contact").addEventListener("submit", e => {
+    e.preventDefault();
+    $("sent").textContent = "Thank you. This demo form does not send messages.";
+    e.target.reset();
+  });
+</script>
+</body>
+</html>
