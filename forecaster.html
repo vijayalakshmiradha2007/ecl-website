@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IFRS 9 vs IAS 39 Credit Risk Forecaster</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:"Segoe UI",Arial,sans-serif; background:#f7f4ff; color:#2c2a4a; line-height:1.5; }
+  [hidden] { display:none !important; }
+  nav { display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:center; padding:14px 4%; background:linear-gradient(90deg,#6c63c7,#b66fb5,#e58a8f); color:#fff; }
+  nav a { color:#fff; margin-right:16px; font-weight:600; }
+  main { max-width:1250px; margin:auto; padding:22px 16px; }
+  h1 { font-size:clamp(1.6rem,3vw,2.3rem); } h2 { font-size:1.1rem; margin-bottom:10px; }
+  .sub { margin:8px 0 18px; }
+  .layout { display:grid; grid-template-columns:290px 1fr; gap:18px; }
+  .box { border-radius:14px; border-top:7px solid; padding:18px; margin-bottom:18px; overflow-x:auto; }
+  #inputs { background:#f0e9ff; border-color:#9b7fe6; } #chartBox { background:#e3f2ff; border-color:#4fa3e3; }
+  #stageBox { background:#e4f7ec; border-color:#45b97c; } #tbl { background:#fff0e3; border-color:#f29a4a; } #addBox { background:#ffeef2; border-color:#ee6f93; }
+  label { display:block; margin:8px 0 3px; font-weight:600; }
+  label.r { font-weight:400; margin:4px 0; cursor:pointer; }
+  input, select, button { font:inherit; padding:7px 10px; border-radius:8px; border:1px solid #c9d1df; }
+  input[type=range] { width:100%; padding:0; accent-color:#7b6fd0; }
+  button { background:#7b6fd0; border-color:#7b6fd0; color:#fff; cursor:pointer; }
+  nav button { background:#fff; color:#4b3f8f; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:18px; }
+  .kpi { background:#fff; border-radius:12px; padding:14px; border-left:7px solid; }
+  .kpi b { display:block; font-size:1.45rem; } .kpi small { color:#5b5878; }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  .tabs button { background:#fff; color:#2c2a4a; } .tabs button.on { background:#45b97c; border-color:#45b97c; color:#fff; }
+  .stages { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .st { background:#fff; border-radius:12px; padding:14px; border-top:6px solid; }
+  .s1 { border-color:#45b97c; } .s2 { border-color:#f2a93b; } .s3 { border-color:#ee6f93; }
+  .s { padding:3px 10px; border-radius:20px; font-weight:700; font-size:.85rem; color:#fff; white-space:nowrap; }
+  span.s1 { background:#45b97c; } span.s2 { background:#e09a1f; } span.s3 { background:#e4597c; }
+  table { width:100%; border-collapse:collapse; white-space:nowrap; background:#fff; border-radius:8px; }
+  th, td { text-align:left; padding:8px; border-bottom:1px solid #eadfd2; }
+  td input { width:80px; }
+  i.d { display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:3px; }
+  .d0 { background:#45b97c; } .d1 { background:#f2d04b; } .d2 { background:#f29a4a; } .d3 { background:#e4597c; }
+  .note { font-size:.85rem; color:#5b5878; margin-top:8px; }
+  #lock { text-align:center; padding:100px 20px; }
+  @media (max-width:900px) { .layout, .stages { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div id="lock">Please <a href="index.html#login">log in</a> to use the forecaster.</div>
+<div id="app" hidden>
+<nav><strong>ECL Predictive Forecaster</strong><div><a href="index.html">Home</a><a href="dashboard.html">Dashboard</a><a href="learn.html">Learn</a><a href="bank.html">Bank</a><button id="out">Log out</button></div></nav>
+<main>
+  <h1>IFRS 9 vs. IAS 39 Predictive Credit Risk Forecaster</h1>
+  <p class="sub">A 4-quarter macroeconomic stress test comparing IAS 39 (incurred loss) with IFRS 9 (expected credit loss), with each borrower classified into Stage 1, 2 or 3.</p>
+  <div class="layout">
+    <aside class="box" id="inputs">
+      <h2>Macroeconomic shock inputs</h2>
+      <div id="scen"></div>
+      <label for="gdp">Peak GDP change (%): <span id="gv"></span></label>
+      <input id="gdp" type="range" min="-5" max="3" step="0.1" value="-2.5">
+      <label for="bps">Peak interest rate hike (bps): <span id="bv"></span></label>
+      <input id="bps" type="range" min="0" max="300" step="5" value="150">
+      <p class="note">The shock builds over the quarters: none in Q1, half in Q2, full in Q3, then easing in Q4.</p>
+    </aside>
+    <div>
+      <section class="kpis" id="kpis"></section>
+      <section class="box" id="chartBox"><h2>Provision trajectory: IAS 39 vs IFRS 9</h2><div id="chart"></div><p class="note">IAS 39 only books a loss once there is evidence (90+ days past due, or, in Q4, an obviously impaired borrower). IFRS 9 books expected losses from the start and builds the reserve before the shock hits.</p></section>
+      <section class="box" id="stageBox"><h2>Stage classification</h2><div class="tabs" id="tabs"></div><div class="stages" id="stages"></div><p class="note" id="mig"></p></section>
+    </div>
+  </div>
+  <section class="box" id="tbl"><h2>Borrowers (scores and days past due can be edited)</h2>
+    <table><thead><tr><th>Borrower</th><th>Facility</th><th>Exposure</th><th>Credit score</th><th>Score at origination</th><th>Days past due</th><th>Repayment history (12 months)</th><th>Stage</th><th>12-month PD</th><th>ECL</th></tr></thead><tbody id="rows"></tbody></table>
+    <p class="note">Repayment history, oldest to newest: green on time, yellow late, orange 30+ days, red 60+ days. Stage 3 at 90+ days past due; Stage 2 at 30+ days past due or when stressed PD is at least 3% and double its level at origination.</p>
+  </section>
+  <section class="box" id="addBox"><h2>Add a borrower</h2>
+    <form id="add" class="tabs">
+      <input name="n" placeholder="Name" required><select name="t" id="ft"></select>
+      <input name="e" type="number" min="1" placeholder="Exposure" required><input name="c" type="number" min="300" max="900" placeholder="Credit score" required>
+      <input name="d" type="number" min="0" value="0" aria-label="Days past due"><button>Add</button>
+    </form>
+    <p class="note">Sample data and a simplified model for demonstration. ECL = PD x LGD x exposure, not discounted. Lifetime PD is used for Stage 2.</p>
+  </section>
+</main>
+</div>
+<script>
+const CUR = "$";
+const LGD = { Mortgage:.20, Business:.45, Personal:.65, Education:.45 };
+const SC = { "Custom inputs":null, "Mild Slowdown (-1.0% GDP, +75 bps)":[-1,75], "Severe Recession (-2.5% GDP, +150 bps)":[-2.5,150], "Extreme Stagflation (-4.0% GDP, +250 bps)":[-4,250] };
+const RAMP = [0, .5, 1, .6], QN = ["Q1 pre-shock", "Q2", "Q3 peak", "Q4 recovery"];
+// name, facility, exposure, score, score at origination, days past due, term in years, 12 months of history
+const BASE = [
+  ["Meridian Housing Co-op","Mortgage",450000,760,770,0,12,[0,0,0,0,0,0,0,0,0,0,0,0]],
+  ["Atlas Logistics Ltd","Business",320000,690,720,0,5,[0,0,0,1,0,0,0,1,0,0,0,0]],
+  ["Greenfield Retail","Business",210000,610,700,35,4,[0,0,1,0,1,2,0,1,2,2,1,2]],
+  ["Priya Nair","Personal",60000,560,650,95,3,[0,1,2,2,3,3,3,3,3,3,3,3]],
+  ["Harbor Education Trust","Education",150000,720,730,0,8,[0,0,0,0,1,0,0,0,0,0,0,0]]
+];
+let B = JSON.parse(JSON.stringify(BASE)), cq = 2;
+const $ = id => document.getElementById(id);
+const money = v => CUR + Math.round(v).toLocaleString("en-US");
+const safe = t => String(t).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";");
+const sum = (a, f) => a.reduce((t, x) => t + f(x), 0);
+const pdOf = s => 0.01 + Math.max(0, 750 - s) / 450 * 0.25;
+
+function calc(b, q) {
+  const m = Math.max(.8, 1 + RAMP[q] * (-$("gdp").value * .3 + $("bps").value * .004));
+  const pd12 = Math.min(.95, pdOf(b[3]) * m);
+  const stage = b[5] >= 90 ? 3 : (b[5] >= 30 || (pd12 >= .03 && pd12 >= 2 * pdOf(b[4]))) ? 2 : 1;
+  const life = 1 - Math.pow(1 - pd12, b[6]);
+  const p = stage === 3 ? 1 : stage === 2 ? life : pd12, loss = LGD[b[1]] * b[2];
+  return { stage, pd12, ecl: p * loss, ias: (b[5] >= 90 || (q === 3 && pd12 >= .15)) ? loss : 0 };
+}
+
+function render() {
+  $("gv").textContent = (+$("gdp").value).toFixed(1);
+  $("bv").textContent = $("bps").value;
+  const R = [0, 1, 2, 3].map(q => B.map(b => calc(b, q)));
+  const ifrs = R.map(r => sum(r, x => x.ecl)), ias = R.map(r => sum(r, x => x.ias)), ead = sum(B, b => b[2]);
+  const K = [["Q1 pre-shock IFRS 9 reserve", money(ifrs[0]), `${money(ifrs[0] - ias[0])} more than IAS 39`, "#45b97c"],
+    ["Q3 peak reserve", money(ifrs[2]), `${money(ifrs[2] - ias[2])} more than IAS 39`, "#ee6f93"],
+    ["Q3 sudden shock vs Q1", money(ifrs[2] - ifrs[0]), "extra reserve at the peak", "#f29a4a"],
+    ["Total portfolio exposure", money(ead), `${B.length} active facilities`, "#4fa3e3"]];
+  $("kpis").innerHTML = K.map(k => `<div class="kpi" style="border-color:${k[3]}"><small>${k[0]}</small><b>${k[1]}</b><small>${k[2]}</small></div>`).join("");
+
+  const mx = Math.max(1, ...ifrs, ...ias) * 1.2, X = i => 70 + i * 130, Y = v => 190 - v / mx * 160;
+  const line = (a, c) => `<polyline fill="none" stroke="${c}" stroke-width="4" points="${a.map((v, i) => X(i) + "," + Y(v)).join(" ")}"/>` +
+    a.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="5" fill="${c}"><title>${money(v)}</title></circle><text x="${X(i)}" y="${Y(v) - 10}" font-size="11" text-anchor="middle" fill="${c}">${money(v)}</text>`).join("");
+  $("chart").innerHTML = `<svg viewBox="0 0 520 250" width="100%" role="img" aria-label="Provision by quarter, IAS 39 and IFRS 9"><path d="M40 20V190H500" stroke="#8a87a8" fill="none"/>` +
+    QN.map((q, i) => `<text x="${X(i)}" y="212" font-size="12" text-anchor="middle">${q}</text>`).join("") + line(ias, "#7b6fd0") + line(ifrs, "#ee6f93") +
+    `<circle cx="140" cy="240" r="5" fill="#7b6fd0"/><text x="150" y="244" font-size="12">IAS 39</text><circle cx="240" cy="240" r="5" fill="#ee6f93"/><text x="250" y="244" font-size="12">IFRS 9</text></svg>`;
+
+  $("tabs").innerHTML = QN.map((q, i) => `<button data-q="${i}" class="${i === cq ? "on" : ""}">${q}</button>`).join("");
+  const cur = R[cq], names = ["Performing", "Underperforming", "Credit-impaired"];
+  $("stages").innerHTML = [1, 2, 3].map(s => {
+    const idx = B.map((b, i) => i).filter(i => cur[i].stage === s);
+    return `<div class="st s${s}"><h3>Stage ${s}: ${names[s - 1]}</h3><b>${idx.length}</b> borrowers<br>Exposure ${money(sum(idx, i => B[i][2]))}<br>ECL ${money(sum(idx, i => cur[i].ecl))}<br><small>${idx.map(i => safe(B[i][0])).join(", ")}</small></div>`;
+  }).join("");
+  const moved = B.filter((b, i) => cur[i].stage > R[0][i].stage).length;
+  $("mig").textContent = `${moved} borrower(s) are in a higher stage in ${QN[cq]} than in Q1.`;
+
+  $("rows").innerHTML = B.map((b, i) => `<tr><td>${safe(b[0])}</td><td>${b[1]}</td><td>${money(b[2])}</td>
+    <td><input type="number" data-i="${i}" data-k="3" min="300" max="900" value="${b[3]}"></td><td>${b[4]}</td>
+    <td><input type="number" data-i="${i}" data-k="5" min="0" value="${b[5]}"></td>
+    <td>${b[7].map(h => `<i class="d d${h}"></i>`).join("")}</td>
+    <td><span class="s s${cur[i].stage}">Stage ${cur[i].stage}</span></td><td>${(cur[i].pd12 * 100).toFixed(1)}%</td><td>${money(cur[i].ecl)}</td></tr>`).join("");
+}
+
+$("scen").innerHTML = Object.keys(SC).map((k, i) => `<label class="r"><input type="radio" name="sc" value="${k}" ${i === 2 ? "checked" : ""}> ${k}</label>`).join("");
+$("ft").innerHTML = Object.keys(LGD).map(t => `<option>${t}</option>`).join("");
+$("scen").addEventListener("change", e => {
+  const v = SC[e.target.value];
+  if (v) { $("gdp").value = v[0]; $("bps").value = v[1]; }
+  render();
+});
+["gdp", "bps"].forEach(id => $(id).addEventListener("input", () => {
+  document.querySelector('input[name=sc]').checked = true;
+  render();
+}));
+$("tabs").addEventListener("click", e => { if (e.target.dataset.q) { cq = +e.target.dataset.q; render(); } });
+$("rows").addEventListener("change", e => {
+  const t = e.target;
+  if (t.dataset.i) { B[t.dataset.i][t.dataset.k] = +t.value; render(); }
+});
+$("add").addEventListener("submit", e => {
+  e.preventDefault();
+  const f = e.target.elements;
+  B.push([f.n.value, f.t.value, +f.e.value, +f.c.value, +f.c.value, +f.d.value, 5, Array(12).fill(0)]);
+  e.target.reset();
+  render();
+});
+$("out").addEventListener("click", () => { sessionStorage.clear(); location.href = "index.html#login"; });
+if (sessionStorage.getItem("ecl") === "yes") { $("lock").hidden = true; $("app").hidden = false; render(); }
+</script>
+</body>
+</html>
