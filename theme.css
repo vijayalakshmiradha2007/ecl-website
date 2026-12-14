@@ -1,0 +1,63 @@
+/* Shared dark professional theme. Loaded last so it overrides each page's own styles. */
+:root { --bg:#090b0f; --s1:#12161c; --s2:#1a2029; --line:#27303c; --tx:#e8ecf2; --mu:#8d97a8; --blue:#4c8dff; --gold:#d9a93a; --green:#2fbf71; --amber:#e0a82e; --red:#e5534b; }
+html body { background:var(--bg) !important; color:var(--tx) !important; font-family:Inter,"Segoe UI",Arial,sans-serif !important; }
+h1, h2, h3 { color:#fff !important; letter-spacing:-.01em; }
+nav { background:#0d1015 !important; border-bottom:1px solid var(--line); color:#fff !important; }
+nav a { color:#c9d1dd !important; text-decoration:none; }
+nav a:hover { color:#fff !important; }
+button, .btn { background:var(--blue) !important; color:#fff !important; border:0 !important; border-radius:8px !important; box-shadow:none !important; }
+button:hover, .btn:hover { filter:brightness(1.12); }
+nav button { background:transparent !important; border:1px solid var(--line) !important; }
+.tabs button { background:var(--s2) !important; border:1px solid var(--line) !important; }
+.tabs button.on { background:var(--blue) !important; border-color:var(--blue) !important; }
+input, select, textarea { background:var(--s2) !important; color:var(--tx) !important; border:1px solid var(--line) !important; border-radius:8px !important; }
+input[type=range] { background:transparent !important; border:0 !important; accent-color:var(--blue); }
+option { background:var(--s2); color:var(--tx); }
+label { color:#c9d1dd !important; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline:2px solid var(--blue) !important; }
+#lock a { color:#7aa8ff !important; }
+#dark { display:none !important; }
+
+/* surfaces */
+.box, .card, .studio, .st, .kpi, .rate, details, .q, #time, #gloss, #cycle, #quiz, #about,
+#inputs, #chartBox, #stageBox, #tbl, #addBox, #impact, #mix, #compare, #profile, .login form {
+  background:var(--s1) !important; border:1px solid var(--line) !important; border-radius:10px !important; color:var(--tx) !important; }
+.box, .studio, #time, #gloss, #cycle, #quiz, #about, #inputs, #chartBox, #stageBox, #tbl, #addBox, #impact, #mix, #compare, #profile { border-top:3px solid var(--blue) !important; }
+.kpi { border-left:3px solid var(--blue) !important; }
+.card { border-top:3px solid var(--blue) !important; }
+.rate { border-bottom:3px solid var(--blue) !important; }
+.rate b { color:var(--blue) !important; }
+.out, #branchOut p, .tags span { background:var(--s2) !important; color:var(--tx) !important; }
+.note, small, .kpi small, .sub, .race > p { color:var(--mu) !important; }
+
+/* tables */
+table, .box table { background:transparent !important; border-radius:0 !important; }
+th { background:var(--s2) !important; color:var(--mu) !important; font-weight:600; }
+td, th { border-bottom:1px solid var(--line) !important; }
+tbody tr:hover, .row:hover, .row.on { background:#1c2330 !important; }
+.bar { background:var(--blue) !important; }
+
+/* status colours */
+.Healthy, .Approve, select.Healthy { color:var(--green) !important; }
+.Watch, .Review, select.Watch { color:var(--amber) !important; }
+.Default, .Decline, select.Default { color:var(--red) !important; }
+.st.s1 { border-top:3px solid var(--green) !important; } .st.s2 { border-top:3px solid var(--amber) !important; } .st.s3 { border-top:3px solid var(--red) !important; }
+span.s1 { background:#1f8f57 !important; } span.s2 { background:#b8861a !important; } span.s3 { background:#c0392f !important; }
+.d0 { background:var(--green) !important; } .d1 { background:#9bd16a !important; } .d2 { background:var(--amber) !important; } .d3 { background:var(--red) !important; }
+svg text:not([fill]) { fill:var(--tx); }
+.meter i { background:#fff !important; }
+.ev { border-left-color:var(--blue) !important; }
+
+/* home page */
+.hero { background:radial-gradient(circle at 20% 0%, #16294d, #090b0f 65%) !important; clip-path:none !important; border-bottom:1px solid var(--line); }
+.ias, .ifrs { background:var(--s1) !important; border:1px solid var(--line); border-radius:12px !important; }
+.ias { border-top:4px solid var(--gold); } .ifrs { border-top:4px solid var(--blue); }
+.ias .fill { background:var(--gold) !important; } .ifrs .fill { background:var(--blue) !important; }
+.tank { border-color:var(--line) !important; }
+.vs { background:var(--s2) !important; color:var(--gold) !important; border:1px solid var(--line); }
+#moment { color:var(--gold) !important; }
+#time { accent-color:var(--blue); }
+.login { background:radial-gradient(circle at 50% 0%, #16294d, #090b0f 70%) !important; }
+.login form { border-top:3px solid var(--blue) !important; }
+#msg { color:var(--mu); }
+footer { background:#06080b !important; color:var(--mu) !important; border-top:1px solid var(--line); }

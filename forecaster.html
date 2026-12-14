@@ -42,6 +42,7 @@
   #lock { text-align:center; padding:100px 20px; }
   @media (max-width:900px) { .layout, .stages { grid-template-columns:1fr; } }
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 <div id="lock">Please <a href="index.html#login">log in</a> to use the forecaster.</div>
@@ -115,17 +116,17 @@ function render() {
   const R = [0, 1, 2, 3].map(q => B.map(b => calc(b, q)));
   const ifrs = R.map(r => sum(r, x => x.ecl)), ias = R.map(r => sum(r, x => x.ias)), ead = sum(B, b => b[2]);
   const K = [["Q1 pre-shock IFRS 9 reserve", money(ifrs[0]), `${money(ifrs[0] - ias[0])} more than IAS 39`, "#45b97c"],
-    ["Q3 peak reserve", money(ifrs[2]), `${money(ifrs[2] - ias[2])} more than IAS 39`, "#ee6f93"],
+    ["Q3 peak reserve", money(ifrs[2]), `${money(ifrs[2] - ias[2])} more than IAS 39`, "#4c8dff"],
     ["Q3 sudden shock vs Q1", money(ifrs[2] - ifrs[0]), "extra reserve at the peak", "#f29a4a"],
     ["Total portfolio exposure", money(ead), `${B.length} active facilities`, "#4fa3e3"]];
   $("kpis").innerHTML = K.map(k => `<div class="kpi" style="border-color:${k[3]}"><small>${k[0]}</small><b>${k[1]}</b><small>${k[2]}</small></div>`).join("");
 
   const mx = Math.max(1, ...ifrs, ...ias) * 1.2, X = i => 70 + i * 130, Y = v => 190 - v / mx * 160;
-  const line = (a, c) => `<polyline fill="none" stroke="${c}" stroke-width="4" points="${a.map((v, i) => X(i) + "," + Y(v)).join(" ")}"/>` +
-    a.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="5" fill="${c}"><title>${money(v)}</title></circle><text x="${X(i)}" y="${Y(v) - 10}" font-size="11" text-anchor="middle" fill="${c}">${money(v)}</text>`).join("");
+  const line = (a, c, o) => `<polyline fill="none" stroke="${c}" stroke-width="4" points="${a.map((v, i) => X(i) + "," + Y(v)).join(" ")}"/>` +
+    a.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="5" fill="${c}"><title>${money(v)}</title></circle><text x="${X(i)}" y="${Y(v) + o}" font-size="11" text-anchor="middle" fill="${c}">${money(v)}</text>`).join("");
   $("chart").innerHTML = `<svg viewBox="0 0 520 250" width="100%" role="img" aria-label="Provision by quarter, IAS 39 and IFRS 9"><path d="M40 20V190H500" stroke="#8a87a8" fill="none"/>` +
-    QN.map((q, i) => `<text x="${X(i)}" y="212" font-size="12" text-anchor="middle">${q}</text>`).join("") + line(ias, "#7b6fd0") + line(ifrs, "#ee6f93") +
-    `<circle cx="140" cy="240" r="5" fill="#7b6fd0"/><text x="150" y="244" font-size="12">IAS 39</text><circle cx="240" cy="240" r="5" fill="#ee6f93"/><text x="250" y="244" font-size="12">IFRS 9</text></svg>`;
+    QN.map((q, i) => `<text x="${X(i)}" y="212" font-size="12" text-anchor="middle">${q}</text>`).join("") + line(ias, "#d9a93a", 22) + line(ifrs, "#4c8dff", -10) +
+    `<circle cx="140" cy="240" r="5" fill="#d9a93a"/><text x="150" y="244" font-size="12">IAS 39</text><circle cx="240" cy="240" r="5" fill="#4c8dff"/><text x="250" y="244" font-size="12">IFRS 9</text></svg>`;
 
   $("tabs").innerHTML = QN.map((q, i) => `<button data-q="${i}" class="${i === cq ? "on" : ""}">${q}</button>`).join("");
   const cur = R[cq], names = ["Performing", "Underperforming", "Credit-impaired"];
