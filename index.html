@@ -66,6 +66,7 @@
     <a href="#login">Log in</a>
     <a href="forecaster.html">Forecaster</a>
     <a href="dashboard.html">Dashboard</a>
+    <a href="lab.html">Risk Lab</a>
     <a href="learn.html">Learn</a>
     <a href="bank.html">Bank</a>
   </div>
@@ -171,6 +172,7 @@
       loggedIn = true;
       sessionStorage.setItem("ecl", "yes");
       sessionStorage.setItem("bank", account[1]);
+      try { const a = JSON.parse(localStorage.getItem("ecl-audit") || "[]"); a.push({ t:new Date().toISOString(), u:account[1], r:"", x:"Logged in" }); localStorage.setItem("ecl-audit", JSON.stringify(a)); } catch (err) {}
       location.href = "forecaster.html";
     }
   });

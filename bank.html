@@ -83,6 +83,7 @@
       <p style="margin-top:12px">Estimated default risk <b id="pd"></b></p>
       <div class="meter"><i id="mk"></i></div>
       <p id="verdict"></p>
+      <input id="aName" placeholder="Applicant name" aria-label="Applicant name"> <button id="sub" type="button">Submit for review</button> <span class="note" id="subMsg"></span>
       <p id="ecl"></p>
       <p class="note">Sample rates and a simplified model, for demonstration only. IFRS 9 sets aside expected loss from day one; IAS 39 would set aside nothing until a loss is evident.</p>
     </div>
@@ -117,7 +118,7 @@
 <footer>Pearl Gulf Bank is a fictional bank created for a university project. Sample data only.</footer>
 
 <script>
-  const CUR = "₹";
+  const CUR = localStorage.getItem("ecl-cur") || "₹";
   const TYPES = { Home:[8.5,.20], Education:[9.5,.45], Vehicle:[9,.40], Personal:[12.5,.65] }; // rate %, loss given default
   const $ = id => document.getElementById(id);
   const money = v => CUR + Math.round(v).toLocaleString("en-IN");
@@ -131,6 +132,7 @@
     pd *= dti > 0.5 ? 1.8 : dti > 0.4 ? 1.4 : 1;
     pd = Math.min(0.95, pd);
     const verdict = dti > 0.6 || pd > 0.2 ? "Decline" : dti > 0.45 || pd > 0.08 ? "Review" : "Approve";
+    window.last = { type:$("type").value, amt:P, yrs:+$("yrs").value, score, pd, ecl:pd * lgd * P, verdict:verdict };
     $("amtV").textContent = money(P);
     $("yrsV").textContent = $("yrs").value;
     $("csV").textContent = score;
@@ -145,6 +147,17 @@
   }
   ["type","amt","yrs","inc","ex","cs"].forEach(id => $(id).addEventListener("input", studio));
   studio();
+  $("sub").addEventListener("click", () => {
+    const name = $("aName").value.trim();
+    if (!name) { $("subMsg").textContent = "Please enter the applicant's name."; return; }
+    try {
+      const apps = JSON.parse(localStorage.getItem("ecl-apps") || "[]");
+      apps.push(Object.assign({ id:Date.now(), name, status:"Pending" }, window.last));
+      localStorage.setItem("ecl-apps", JSON.stringify(apps));
+      $("subMsg").textContent = "Application submitted. It now appears in the approval queue.";
+      $("aName").value = "";
+    } catch (e) { $("subMsg").textContent = "Could not save the application in this browser."; }
+  });
 
   $("rateList").innerHTML = Object.entries(TYPES).map(([t, v]) => `<div class="rate">${t} loan<b>${v[0]}%</b>per year</div>`).join("") +
     '<div class="rate">Fixed deposit<b>6.5%</b>per year</div><div class="rate">Savings<b>3.0%</b>per year</div>';

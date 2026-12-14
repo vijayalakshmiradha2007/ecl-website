@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Approvals and audit log | ECL Forecaster</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:"Segoe UI",Arial,sans-serif; line-height:1.5; }
+  [hidden] { display:none !important; }
+  main { max-width:900px; margin:auto; padding:22px 16px; }
+  .box { padding:18px; margin:14px 0; }
+  .tools { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+  button { font:inherit; padding:8px 14px; cursor:pointer; }
+  .ev { padding:8px 0 8px 14px; border-left:3px solid var(--blue); margin-left:6px; }
+  #lock { text-align:center; padding:100px 20px; }
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<div id="lock">Please <a href="index.html#login">log in</a> to continue.</div>
+<main id="app" hidden>
+  <h1>Loan approvals</h1>
+  <p class="note">Applications submitted from the Bank site appear here. Managers can approve, reject or return them.</p>
+  <div id="queue"></div>
+  <h2 id="audit" style="margin-top:30px">Audit log</h2>
+  <div id="log" class="box"></div>
+</main>
+<script>
+  const L = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const S = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const safe = t => String(t).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";");
+  const cfg = L("ecl-set", {}), role = cfg.role || "Manager", CUR = cfg.cur || "$";
+  const money = v => CUR + Math.round(v).toLocaleString("en-US");
+  const TYPE = { Home:"Mortgage", Education:"Education", Vehicle:"Vehicle", Personal:"Personal" };
+
+  function draw() {
+    const apps = L("ecl-apps", []), pend = apps.filter(a => a.status === "Pending"), done = apps.filter(a => a.status !== "Pending");
+    $q = document.getElementById("queue");
+    $q.innerHTML = (pend.length ? pend.map(a => `<div class="box"><b>${safe(a.name)}</b>: ${a.type} loan of ${money(a.amt)} over ${a.yrs} years<br>
+      Credit score ${a.score}, estimated default risk ${(a.pd * 100).toFixed(1)}%, suggested decision: ${a.verdict}<br>
+      Reserve impact: <b>+${money(a.ecl)}</b> under IFRS 9 on day one, ${money(0)} under IAS 39.
+      ${role === "Manager" ? `<div class="tools" data-id="${a.id}"><button data-d="Approved">Approve</button><button data-d="Rejected">Reject</button><button data-d="Returned">Return for more information</button></div>` : '<p class="note">Only managers can decide. Change your role in Settings.</p>'}</div>`).join("") : '<div class="box"><p>No applications are waiting. Submit one from the Loan Studio on the Bank site.</p></div>') +
+      (done.length ? "<h2>Decided</h2>" + done.map(a => `<div class="box">${safe(a.name)}: ${a.type} loan ${money(a.amt)}, <b>${a.status}</b></div>`).join("") : "");
+    const log = L("ecl-audit", []).slice().reverse();
+    document.getElementById("log").innerHTML = log.length ? log.map(e => `<div class="ev"><small>${new Date(e.t).toLocaleString()}</small><br>${safe(e.x)} <small>(${safe(e.u)}, ${safe(e.r)})</small></div>`).join("") : "<p>No activity yet.</p>";
+  }
+  document.getElementById("queue").addEventListener("click", e => {
+    const d = e.target.dataset.d, id = e.target.parentNode.dataset.id;
+    if (!d) return;
+    const apps = L("ecl-apps", []), a = apps.find(x => String(x.id) === id);
+    a.status = d; S("ecl-apps", apps);
+    if (d === "Approved") { const P = L("ecl-portfolio", null) || window.ECLDEF; P.push([a.name, TYPE[a.type] || "Personal", a.amt, a.score, a.score, 0, a.yrs, Array(12).fill(0)]); S("ecl-portfolio", P); }
+    window.audit(`${d} loan application from ${a.name} (${money(a.amt)})`);
+    window.toast(`Application ${d.toLowerCase()}`);
+    draw();
+  });
+  if (sessionStorage.getItem("ecl") === "yes") { document.getElementById("lock").hidden = true; document.getElementById("app").hidden = false; draw(); }
+</script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -46,8 +46,9 @@
 </head>
 <body>
 <div id="lock">Please <a href="index.html#login">log in</a> to use the forecaster.</div>
+<div id="bm" class="mo" hidden><div class="mc"></div></div>
 <div id="app" hidden>
-<nav><strong>ECL Predictive Forecaster</strong><div><a href="index.html">Home</a><a href="dashboard.html">Dashboard</a><a href="learn.html">Learn</a><a href="bank.html">Bank</a><button id="out">Log out</button></div></nav>
+<nav><strong>ECL Predictive Forecaster</strong><div><a href="index.html">Home</a><a href="dashboard.html">Dashboard</a><a href="lab.html">Risk Lab</a><a href="learn.html">Learn</a><a href="bank.html">Bank</a><button id="out">Log out</button></div></nav>
 <main>
   <h1>IFRS 9 vs. IAS 39 Predictive Credit Risk Forecaster</h1>
   <p class="sub">A 4-quarter macroeconomic stress test comparing IAS 39 (incurred loss) with IFRS 9 (expected credit loss), with each borrower classified into Stage 1, 2 or 3.</p>
@@ -64,10 +65,11 @@
     <div>
       <section class="kpis" id="kpis"></section>
       <section class="box" id="chartBox"><h2>Provision trajectory: IAS 39 vs IFRS 9</h2><div id="chart"></div><p class="note">IAS 39 only books a loss once there is evidence (90+ days past due, or, in Q4, an obviously impaired borrower). IFRS 9 books expected losses from the start and builds the reserve before the shock hits.</p></section>
-      <section class="box" id="stageBox"><h2>Stage classification</h2><div class="tabs" id="tabs"></div><div class="stages" id="stages"></div><p class="note" id="mig"></p></section>
+      <section class="box" id="stageBox"><h2>Stage classification</h2><div class="tabs" id="tabs"></div><div class="stages" id="stages"></div><p class="note" id="mig"></p><div id="matrix"></div></section>
     </div>
   </div>
   <section class="box" id="tbl"><h2>Borrowers (scores and days past due can be edited)</h2>
+    <div class="tabs"><button id="impB">Import CSV</button><button id="exp">Export CSV</button><button id="prt">Print report</button><button id="rst">Reset sample data</button><input type="file" id="imp" accept=".csv" hidden><span class="note" id="impMsg">CSV columns: name, facility, exposure, score, origination score, days past due, term in years</span></div>
     <table><thead><tr><th>Borrower</th><th>Facility</th><th>Exposure</th><th>Credit score</th><th>Score at origination</th><th>Days past due</th><th>Repayment history (12 months)</th><th>Stage</th><th>12-month PD</th><th>ECL</th></tr></thead><tbody id="rows"></tbody></table>
     <p class="note">Repayment history, oldest to newest: green on time, yellow late, orange 30+ days, red 60+ days. Stage 3 at 90+ days past due; Stage 2 at 30+ days past due or when stressed PD is at least 3% and double its level at origination.</p>
   </section>
@@ -82,8 +84,8 @@
 </main>
 </div>
 <script>
-const CUR = "$";
-const LGD = { Mortgage:.20, Business:.45, Personal:.65, Education:.45 };
+const CUR = localStorage.getItem("ecl-cur") || "$";
+const LGD = { Mortgage:.20, Vehicle:.40, Business:.45, Personal:.65, Education:.45 };
 const SC = { "Custom inputs":null, "Mild Slowdown (-1.0% GDP, +75 bps)":[-1,75], "Severe Recession (-2.5% GDP, +150 bps)":[-2.5,150], "Extreme Stagflation (-4.0% GDP, +250 bps)":[-4,250] };
 const RAMP = [0, .5, 1, .6], QN = ["Q1 pre-shock", "Q2", "Q3 peak", "Q4 recovery"];
 // name, facility, exposure, score, score at origination, days past due, term in years, 12 months of history
@@ -95,6 +97,7 @@ const BASE = [
   ["Harbor Education Trust","Education",150000,720,730,0,8,[0,0,0,0,1,0,0,0,0,0,0,0]]
 ];
 let B = JSON.parse(JSON.stringify(BASE)), cq = 2;
+try { const sv = JSON.parse(localStorage.getItem("ecl-portfolio")); if (sv && sv.length) B = sv; } catch (e) {}
 const $ = id => document.getElementById(id);
 const money = v => CUR + Math.round(v).toLocaleString("en-US");
 const safe = t => String(t).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";");
@@ -111,6 +114,7 @@ function calc(b, q) {
 }
 
 function render() {
+  try { localStorage.setItem("ecl-portfolio", JSON.stringify(B)); } catch (e) {}
   $("gv").textContent = (+$("gdp").value).toFixed(1);
   $("bv").textContent = $("bps").value;
   const R = [0, 1, 2, 3].map(q => B.map(b => calc(b, q)));
@@ -135,9 +139,12 @@ function render() {
     return `<div class="st s${s}"><h3>Stage ${s}: ${names[s - 1]}</h3><b>${idx.length}</b> borrowers<br>Exposure ${money(sum(idx, i => B[i][2]))}<br>ECL ${money(sum(idx, i => cur[i].ecl))}<br><small>${idx.map(i => safe(B[i][0])).join(", ")}</small></div>`;
   }).join("");
   const moved = B.filter((b, i) => cur[i].stage > R[0][i].stage).length;
+  const mt = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  B.forEach((b, i) => mt[R[0][i].stage - 1][cur[i].stage - 1]++);
+  $("matrix").innerHTML = `<h3 style="margin-top:14px">Stage migration: Q1 to ${QN[cq]}</h3><table><tr><th>From / To</th><th>Stage 1</th><th>Stage 2</th><th>Stage 3</th></tr>${mt.map((r, i) => `<tr><td>Stage ${i + 1}</td>${r.map((c, j) => `<td style="${c ? "font-weight:700;" + (j > i ? "color:#e5534b" : "") : "color:#8d97a8"}">${c}</td>`).join("")}</tr>`).join("")}</table>`;
   $("mig").textContent = `${moved} borrower(s) are in a higher stage in ${QN[cq]} than in Q1.`;
 
-  $("rows").innerHTML = B.map((b, i) => `<tr><td>${safe(b[0])}</td><td>${b[1]}</td><td>${money(b[2])}</td>
+  $("rows").innerHTML = B.map((b, i) => `<tr><td><a href="#" class="bl" data-i="${i}">${safe(b[0])}</a></td><td>${b[1]}</td><td>${money(b[2])}</td>
     <td><input type="number" data-i="${i}" data-k="3" min="300" max="900" value="${b[3]}"></td><td>${b[4]}</td>
     <td><input type="number" data-i="${i}" data-k="5" min="0" value="${b[5]}"></td>
     <td>${b[7].map(h => `<i class="d d${h}"></i>`).join("")}</td>
@@ -158,7 +165,7 @@ $("scen").addEventListener("change", e => {
 $("tabs").addEventListener("click", e => { if (e.target.dataset.q) { cq = +e.target.dataset.q; render(); } });
 $("rows").addEventListener("change", e => {
   const t = e.target;
-  if (t.dataset.i) { B[t.dataset.i][t.dataset.k] = +t.value; render(); }
+  if (t.dataset.i) { B[t.dataset.i][t.dataset.k] = +t.value; render(); window.audit && audit(`Changed ${t.dataset.k === "3" ? "credit score" : "days past due"} for ${B[t.dataset.i][0]} to ${t.value}`); }
 });
 $("add").addEventListener("submit", e => {
   e.preventDefault();
@@ -166,9 +173,58 @@ $("add").addEventListener("submit", e => {
   B.push([f.n.value, f.t.value, +f.e.value, +f.c.value, +f.c.value, +f.d.value, 5, Array(12).fill(0)]);
   e.target.reset();
   render();
+  window.audit && (audit(`Added borrower ${B[B.length - 1][0]}`), toast("Borrower added"));
 });
+$("impB").addEventListener("click", () => $("imp").click());
+$("imp").addEventListener("change", e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  file.text().then(t => {
+    const rows = t.trim().split(/\r?\n/).slice(1).map(r => r.split(",").map(x => x.trim().replace(/^"|"$/g, ""))).filter(r => r.length >= 7 && LGD[r[1]] && +r[2] > 0);
+    $("impMsg").textContent = rows.length ? `Imported ${rows.length} borrowers.` : "No valid rows found. Facility must be Mortgage, Business, Personal or Education.";
+    if (rows.length) { B = rows.map(r => [r[0], r[1], +r[2], +r[3] || 650, +r[4] || +r[3] || 650, +r[5] || 0, +r[6] || 5, Array(12).fill(0)]); render(); window.audit && (audit(`Imported ${rows.length} borrowers from CSV`), toast("Portfolio imported")); }
+    e.target.value = "";
+  });
+});
+$("exp").addEventListener("click", () => {
+  const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+  const text = ["Borrower,Facility,Exposure,Score,Origination score,Days past due,Term years,Stage,ECL"].concat(B.map(b => { const c = calc(b, cq); return [q(b[0]), b[1], b[2], b[3], b[4], b[5], b[6], c.stage, Math.round(c.ecl)].join(","); })).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+  a.download = "portfolio.csv";
+  a.click();
+});
+$("prt").addEventListener("click", () => window.print());
+$("rst").addEventListener("click", () => { B = JSON.parse(JSON.stringify(BASE)); render(); window.audit && (audit("Reset to sample portfolio"), toast("Sample data restored")); });
+function openB(i) {
+  const b = B[i], m = $("bm");
+  if (!b) return;
+  m.hidden = false;
+  const pts = Array.from({ length:12 }, (_, k) => Math.round(b[4] + (b[3] - b[4]) * k / 11 + ((k * 7) % 5 - 2) * 3));
+  const lo = Math.min(...pts) - 10, hi = Math.max(...pts) + 10, X = k => 30 + k * 45, Y = v => 100 - (v - lo) / (hi - lo || 1) * 80;
+  m.querySelector(".mc").innerHTML = `<button class="x">Close</button><h2>${safe(b[0])}: ${b[1]}</h2><p class="note">Exposure ${money(b[2])}, remaining term ${b[6]} years</p>
+    <h3 style="margin-top:12px">Score history (illustrative path from origination to now)</h3>
+    <svg viewBox="0 0 560 130" width="100%"><polyline fill="none" stroke="#4c8dff" stroke-width="3" points="${pts.map((v, k) => X(k) + "," + Y(v)).join(" ")}"/><text x="30" y="124" font-size="11">${pts[0]}</text><text x="525" y="124" font-size="11" text-anchor="end">${pts[11]}</text></svg>
+    <h3>Repayment calendar (month 1 is oldest)</h3><div>${b[7].map((h, k) => `<span class="cal d${h}" title="Month ${k + 1}">${k + 1}</span>`).join("")}</div>
+    <h3 style="margin-top:12px">What if?</h3><label>Credit score: <span id="ws"></span></label><input id="wsl" type="range" min="300" max="900" value="${b[3]}">
+    <label>Days past due: <span id="wd"></span></label><input id="wdl" type="range" min="0" max="120" value="${b[5]}"><div id="wo" style="margin-top:10px"></div>`;
+  const go = () => {
+    const t = b.slice(); t[3] = +$("wsl").value; t[5] = +$("wdl").value;
+    const c = calc(t, cq);
+    $("ws").textContent = t[3]; $("wd").textContent = t[5];
+    $("wo").innerHTML = `In ${QN[cq]}: <span class="s s${c.stage}">Stage ${c.stage}</span> PD ${(c.pd12 * 100).toFixed(1)}%, IFRS 9 ECL <b>${money(c.ecl)}</b>, IAS 39 provision <b>${money(c.ias)}</b>`;
+  };
+  $("wsl").addEventListener("input", go); $("wdl").addEventListener("input", go); go();
+}
+$("bm").addEventListener("click", e => { if (e.target === $("bm") || e.target.classList.contains("x")) $("bm").hidden = true; });
+$("rows").addEventListener("click", e => { if (e.target.classList.contains("bl")) { e.preventDefault(); openB(+e.target.dataset.i); } });
+const hashOpen = () => { const h = location.hash.match(/^#b(\d+)$/); if (h && $("app") && !$("app").hidden) openB(+h[1]); };
+window.addEventListener("hashchange", hashOpen);
 $("out").addEventListener("click", () => { sessionStorage.clear(); location.href = "index.html#login"; });
-if (sessionStorage.getItem("ecl") === "yes") { $("lock").hidden = true; $("app").hidden = false; render(); }
+const ds = localStorage.getItem("ecl-scen");
+if (ds && SC[ds]) { $("gdp").value = SC[ds][0]; $("bps").value = SC[ds][1]; document.querySelectorAll("input[name=sc]").forEach(r => r.checked = r.value === ds); }
+if (sessionStorage.getItem("ecl") === "yes") { $("lock").hidden = true; $("app").hidden = false; render(); hashOpen(); }
 </script>
+<script src="app.js"></script>
 </body>
 </html>

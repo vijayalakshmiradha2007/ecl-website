@@ -54,7 +54,7 @@
 <body>
 <div id="lock">Please <a href="index.html#login">log in</a> to see the dashboard.</div>
 <div id="dash" hidden>
-<nav><strong id="bank"></strong><div><a href="index.html">Home</a><a href="forecaster.html">Forecaster</a><a href="learn.html">Learn</a><button id="dark">Dark mode</button><button id="out">Log out</button></div></nav>
+<nav><strong id="bank"></strong><div><a href="index.html">Home</a><a href="forecaster.html">Forecaster</a><a href="lab.html">Risk Lab</a><a href="learn.html">Learn</a><button id="dark">Dark mode</button><button id="out">Log out</button></div></nav>
 <main>
   <div class="tools">
     <label>Loan type <select id="type"></select></label>
@@ -94,7 +94,7 @@
 </main>
 </div>
 <script>
-const CUR = "₹";
+const CUR = localStorage.getItem("ecl-cur") || "₹";
 // loan type: [12-month PD, lifetime PD, loss given default]
 const RISK = { Housing:[.01,.08,.20], Education:[.03,.15,.45], Personal:[.05,.22,.65], Vehicle:[.025,.12,.40], Business:[.04,.18,.50] };
 // each loan: name, type, loan given, outstanding, status (all invented)
@@ -251,5 +251,6 @@ if (sessionStorage.getItem("ecl") === "yes" && bank) {
   draw();
 }
 </script>
+<script src="app.js"></script>
 </body>
 </html>
